@@ -354,6 +354,17 @@ function dedupeCatalog(d) {
   d.deletedIds = [...gone];
 }
 
+/** Šampiona měsíce dřív zapsal každý telefon zvlášť. Za jeden měsíc zůstane jeden dluh (zaplacený má přednost). */
+function dedupeSeasonDebts(d) {
+  const keep = new Map(), isSeason = e => /^šampion sezóny /.test(e.reason || '');
+  const better = (a, b) => !!a.settled !== !!b.settled ? !!a.settled : a.id < b.id;
+  for (const e of d.ledger) if (isSeason(e)) { const x = keep.get(e.reason); if (!x || better(e, x)) keep.set(e.reason, e); }
+  const extra = d.ledger.filter(e => isSeason(e) && keep.get(e.reason) !== e);
+  if (!extra.length) return;
+  d.ledger = d.ledger.filter(e => !extra.includes(e));
+  d.deletedIds = [...new Set([...d.deletedIds, ...extra.map(e => e.id)])];
+}
+
 /** Doplní chybějící pole (např. ze starší zálohy). */
 function normalize(d) {
   const base = defaultData();
@@ -374,6 +385,7 @@ function normalize(d) {
   // vánoční výzvy doplnit i do starších dat (smazané se nevracejí)
   for (const c of XMAS_CATALOG) if (!out.catalog.some(x => x.id === c.id) && !out.deletedIds.includes(c.id)) out.catalog.push(clone(c));
   dedupeCatalog(out);
+  dedupeSeasonDebts(out);
   return out;
 }
 
@@ -2415,6 +2427,7 @@ function mergeStates(newer, older) {
   out.seasonsClosed = [...new Set([...(out.seasonsClosed || []), ...(o.seasonsClosed || [])])];
   out.cupsClosed = [...new Set([...out.cupsClosed, ...o.cupsClosed])];
   dedupeCatalog(out);
+  dedupeSeasonDebts(out);
   // fotky: u každého hráče platí ta později vybraná, ať ji nepřepíše zápas z druhého telefonu
   out.photos = { ...out.photos };
   for (const k of ['p0', 'p1']) if ((o.photos[k]?.at || 0) > (out.photos[k]?.at || 0)) { out.photos[k] = o.photos[k]; added++; }
