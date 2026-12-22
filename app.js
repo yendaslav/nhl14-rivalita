@@ -1151,12 +1151,32 @@ function cupCard(c) {
   </section>`;
 }
 
+/** Karta „Poslední zápasy“: pět nejnovějších, víc je na obrazovce Zápasy. */
+function lastMatches(comp) {
+  const list = comp.sorted.slice(-5).reverse();
+  if (!list.length) return `<div class="card empty">Zatím žádný zápas.<br>Zapiš první a rivalita začíná!</div>`;
+  const teams = list.some(m => m.teams?.[0] || m.teams?.[1]);      // místo pro loga, ať skóre drží pod sebou
+  const logo = n => teams ? `<span class="lm-b">${teamBadge(n, 'sm')}</span>` : '';
+  const thisYear = new Date().getFullYear();
+  return `<section class="card last">
+    <h2 class="sect">Poslední zápasy</h2>
+    ${list.map(m => {
+      const w = m.s[0] > m.s[1] ? 0 : 1, t = m.teams || ['', ''], d = new Date(m.date);
+      const day = d.getFullYear() === thisYear ? d.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' }) : fmtDate(m.date);
+      return `<button class="lm" data-a="tab" data-v="hist">
+        <span class="lm-t"><b>Vyhrál ${nm(w)}</b><small>${day}, ${isSeries(m) ? `nájezdy na ${m.series}` : m.mode === 'SO' ? 'nájezdy' : MODES[m.mode].label}${m.ot ? ', prodl.' : ''}</small></span>
+        ${logo(t[0])}<span class="lm-s"><i class="${w === 0 ? 'w' : ''}">${m.s[0]}</i>:<i class="${w === 1 ? 'w' : ''}">${m.s[1]}</i></span>${logo(t[1])}
+      </button>`;
+    }).join('')}
+    ${comp.sorted.length > 5 ? `<button class="btn ghost" data-a="tab" data-v="hist">Všechny zápasy (${comp.sorted.length})</button>` : ''}
+  </section>`;
+}
+
 function viewHome(comp) {
   const active = data.challenges.filter(c => c.status === 'active');
   const openPen = data.penalties.filter(p => !p.done);
   const openRew = data.rewards.filter(r => !r.done);
   const vetoes = data.vetoes.filter(v => v.active);
-  const last = comp.sorted.at(-1);
   const net = ledgerBalance();
   const cur = comp.seasons[monthKey(nowISO())];
   const draft = loadDraft();
@@ -1173,6 +1193,7 @@ function viewHome(comp) {
       <button data-a="draw-rew">${icon('gift')}Odměna</button>
     </div>
     ${cupCard(comp.cup)}
+    ${lastMatches(comp)}
 
     ${vetoes.map(v => `<div class="card warn"><div class="h">🚫 Veto</div><b>${nm(1 - v.by)}</b> nesmí příští zápas hrát za <b>${esc(v.team)}</b></div>`).join('')}
 
@@ -1188,13 +1209,6 @@ function viewHome(comp) {
 
     ${cur ? `<div class="card row"><span class="small mut">Sezóna ${monthName(monthKey(nowISO()))}</span><span>${nm(0)} <b style="color:var(--mint)">${cur.w[0]} : ${cur.w[1]}</b> ${nm(1)}</span></div>` : ''}
 
-    ${last ? `<div class="card">
-        <div class="h">Poslední zápas</div>
-        <div class="row">
-          <span>${nm(0)} <b style="color:var(--mint);font-size:18px">${last.s[0]} : ${last.s[1]}</b> ${nm(1)}${last.ot ? ' <span class="chip">PP/SN</span>' : ''}</span>
-          <span class="small mut">${modeLabel(last)}</span>
-        </div>
-      </div>` : `<div class="card empty">Zatím žádný zápas.<br>Zapiš první a rivalita začíná!</div>`}
     ${h2hCard(comp)}
   </div>`;
 }
