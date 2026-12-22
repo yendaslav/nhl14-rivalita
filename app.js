@@ -312,6 +312,7 @@ function defaultData() {
     xpAdj: [],         // úpravy XP mimo zápasy: { p, xp, reason, date }
     penalties: [],     // { id, loser, text, source, date, done, doneAt, joker, video }
     rewards: [],       // odměny pro vítěze: { id, p, text, source, date, done, doneAt }
+    deletedIds: [],    // id smazaných položek, aby je druhý telefon nevrátil
     ledger: [],        // pokladna: { id, from, to, amount, reason, date, settled }
     shame: [],         // síň hanby: { id, p, text, date, hasVideo }
     vetoes: [],        // { id, by, team, date, active }
@@ -339,6 +340,20 @@ function load() {
 /** Seznamy, které se mezi telefony slučují podle id (nic se neztratí ani při zápisu na obou). */
 const SYNC_COLLECTIONS = ['matches', 'challenges', 'xpAdj', 'penalties', 'rewards', 'ledger', 'shame', 'vetoes', 'catalog'];
 
+/**
+ * Každý telefon si výchozí výzvy založil s vlastním id, takže se po spojení sečetly (2–3× totéž).
+ * Z úplně stejných zůstane nejstarší id (na obou telefonech stejné), ostatní se zapíšou jako smazané.
+ */
+function dedupeCatalog(d) {
+  const keep = new Map(), keyOf = c => JSON.stringify([c.cat, c.name, c.text, c.diff, c.xp, c.trigger || '', c.action || '', c.fail?.xp || 0, c.fail?.money || 0, !!c.fail?.penalty]);
+  for (const c of d.catalog) { const k = keyOf(c), x = keep.get(k); if (!x || c.id < x.id) keep.set(k, c); }
+  if (keep.size === d.catalog.length) return;
+  const ids = new Set([...keep.values()].map(c => c.id)), gone = new Set(d.deletedIds);
+  d.catalog.forEach(c => { if (!ids.has(c.id)) gone.add(c.id); });
+  d.catalog = d.catalog.filter(c => ids.has(c.id));
+  d.deletedIds = [...gone];
+}
+
 /** Doplní chybějící pole (např. ze starší zálohy). */
 function normalize(d) {
   const base = defaultData();
@@ -358,6 +373,7 @@ function normalize(d) {
   if (!out.photos || typeof out.photos !== 'object') out.photos = {};
   // vánoční výzvy doplnit i do starších dat (smazané se nevracejí)
   for (const c of XMAS_CATALOG) if (!out.catalog.some(x => x.id === c.id) && !out.deletedIds.includes(c.id)) out.catalog.push(clone(c));
+  dedupeCatalog(out);
   return out;
 }
 
@@ -776,9 +792,9 @@ function addReward(p, source, text = null) {
   celebrate({ kind: 'gold', ic: '🎁', k: `Odměna · ${source}`, t: rawNm(p), s: t, confetti: true });
 }
 
-function addDebt(from, to, amount, reason) {
+function addDebt(from, to, amount, reason, id = uid()) {
   if (!amount) return;
-  data.ledger.push({ id: uid(), from, to, amount, reason, date: nowISO(), settled: false });
+  data.ledger.push({ id, from, to, amount, reason, date: nowISO(), settled: false });
   toast('💰', 'Pokladna', `${rawNm(from)} → ${rawNm(to)}: ${kc(amount)} (${reason})`);
 }
 
@@ -846,7 +862,7 @@ function closeSeasons() {
     changed = true;
     const s = comp.seasons[k];
     if (s.champ === null) { toast('🤝', `Sezóna ${monthName(k)}`, 'Remíza, žádný šampion'); continue; }
-    addDebt(1 - s.champ, s.champ, data.settings.money.month, `šampion sezóny ${monthName(k)}`);
+    addDebt(1 - s.champ, s.champ, data.settings.money.month, `šampion sezóny ${monthName(k)}`, `season-${k}`);   // pevné id = dva telefony dluh nezdvojí
     celebrate({ kind: 'gold', ic: '🏆', k: `Šampion sezóny · ${monthName(k)}`, t: rawNm(s.champ), s: `${s.w[s.champ]} : ${s.w[1 - s.champ]} na výhry · odměna ${kc(data.settings.money.month)}` });
   }
   if (changed) { persist(); render(); }
@@ -2016,6 +2032,16 @@ function exportData() {
   toast('💾', 'Záloha', 'Soubor se stahuje');
 }
 
+let pendingImport = null;                     // načtená záloha čeká, jestli se má přidat, nebo nahradit data
+function finishImport(add) {
+  if (!pendingImport) return;
+  const before = data.matches.length;
+  // do prázdné appky se vezmou i jména a nastavení ze zálohy, jinak platí ta současná
+  data = !add ? pendingImport : before ? mergeStates(data, pendingImport).state : mergeStates(pendingImport, data).state;
+  pendingImport = null;
+  persist(); hideModal(); ui.tab = 'home'; render(); window.scrollTo(0, 0);
+  toast('✅', 'Záloha nahraná', `V appce je teď ${data.matches.length} ${plural(data.matches.length, 'zápas', 'zápasy', 'zápasů')}`);
+}
 document.getElementById('importFile').addEventListener('change', async e => {
   const file = e.target.files[0];
   e.target.value = '';
@@ -2023,10 +2049,14 @@ document.getElementById('importFile').addEventListener('change', async e => {
   try {
     const parsed = JSON.parse(await file.text());
     if (!parsed || !Array.isArray(parsed.matches)) throw new Error('Neplatný formát');
-    if (!(await confirmBox(`Nahrát zálohu s ${parsed.matches.length} zápasy? Současná data se přepíšou.`, 'Nahrát'))) return;
-    data = normalize(parsed);
-    persist(); render();
-    toast('✅', 'Import', 'Data obnovena ze zálohy');
+    const backup = normalize(parsed), have = new Set(data.matches.map(m => m.id));
+    const fresh = backup.matches.filter(m => !have.has(m.id) && !data.deletedIds.includes(m.id)).length, n = backup.matches.length;
+    pendingImport = backup;
+    showModal(`<h3>Záloha: ${n} ${plural(n, 'zápas', 'zápasy', 'zápasů')}</h3>
+      <p>${fresh ? `${fresh} ${plural(fresh, 'zápas', 'zápasy', 'zápasů')} v appce ještě ${plural(fresh, 'není', 'nejsou', 'není')}.` : 'Všechny už v appce jsou.'} Přidáním se nic z appky nesmaže.</p>
+      <button class="btn" data-a="import-add">Přidat do appky</button>
+      <button class="btn danger" data-a="import-replace">Smazat appku a nahrát jen zálohu</button>
+      <button class="btn ghost" data-a="modal-close">Zrušit</button>`);
   } catch (err) {
     toast('⚠️', 'Import selhal', 'Soubor není platná záloha', true);
   }
@@ -2288,6 +2318,8 @@ document.addEventListener('click', async e => {
     case 'rule-del': data.settings.leadRules.splice(+v, 1); persist(); render(); break;
     case 'export': exportData(); break;
     case 'import': document.getElementById('importFile').click(); break;
+    case 'import-add': finishImport(true); break;
+    case 'import-replace': if (await confirmBox('Opravdu smazat, co je teď v appce, a nechat jen zálohu?', 'Smazat a nahrát')) finishImport(false); break;
     case 'reset':
       if (await confirmBox('Smazat úplně všechna data? Zápasy, XP, odznaky, tresty i pokladna zmizí. Nejde to vrátit.', 'Smazat vše')) {
         if (await confirmBox('Fakt? Poslední šance. Doporučuju nejdřív export.', 'Ano, smazat')) {
@@ -2382,6 +2414,7 @@ function mergeStates(newer, older) {
   }
   out.seasonsClosed = [...new Set([...(out.seasonsClosed || []), ...(o.seasonsClosed || [])])];
   out.cupsClosed = [...new Set([...out.cupsClosed, ...o.cupsClosed])];
+  dedupeCatalog(out);
   // fotky: u každého hráče platí ta později vybraná, ať ji nepřepíše zápas z druhého telefonu
   out.photos = { ...out.photos };
   for (const k of ['p0', 'p1']) if ((o.photos[k]?.at || 0) > (out.photos[k]?.at || 0)) { out.photos[k] = o.photos[k]; added++; }
