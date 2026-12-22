@@ -320,6 +320,7 @@ function defaultData() {
     seasonsClosed: [], // měsíce 'YYYY-MM', které už mají vyhlášeného šampiona
     cupPrize: '',      // cena pro vítěze Vánočního poháru
     cupsClosed: [],    // id pohárů, které už mají vyhlášeného vítěze
+    photos: {},        // fotky hráčů: { p0: { img: 'data:image/jpeg…', at }, p1: … } (img '' = smazaná)
     drawnMode: null,   // vylosovaný mód na další zápas
   };
 }
@@ -354,6 +355,7 @@ function normalize(d) {
   out.xpAdj.forEach((a, i) => { if (!a.id) a.id = `x${i}-${a.date || ''}-${a.p}-${a.xp}`; });
   if (!Array.isArray(out.deletedIds)) out.deletedIds = [];
   if (!Array.isArray(out.cupsClosed)) out.cupsClosed = [];
+  if (!out.photos || typeof out.photos !== 'object') out.photos = {};
   // vánoční výzvy doplnit i do starších dat (smazané se nevracejí)
   for (const c of XMAS_CATALOG) if (!out.catalog.some(x => x.id === c.id) && !out.deletedIds.includes(c.id)) out.catalog.push(clone(c));
   return out;
@@ -511,7 +513,14 @@ function moodTag(comp, p) {
 }
 
 /* ---------- HLAVNÍ STRÁNKA: hlavička se skóre a statistikami (vlevo hráč 1, vpravo hráč 2) ---------- */
-function avatar(p) { return `<div class="ava">${esc(rawNm(p).slice(0, 1).toUpperCase())}</div>`; }
+/** Fotka hráče (vybraná v Nastavení), nebo prázdný text. */
+function photoOf(p) { const s = data.photos['p' + p]?.img; return typeof s === 'string' && s.startsWith('data:image/') ? s : ''; }
+/** Obrazovka na kostce: fotka, bez ní velké písmeno. Ťuknutím se fotka vybírá. */
+function screenOf(p) {
+  const src = photoOf(p);
+  return `<button class="scr-p" data-a="photo" data-v="${p}" aria-label="${src ? 'Změnit' : 'Přidat'} fotku: ${nm(p)}">${src
+    ? `<img src="${esc(src)}" alt="">` : `<b>${esc(rawNm(p).slice(0, 1).toUpperCase())}</b><span>Přidat fotku</span>`}</button>`;
+}
 
 /** Řádky statistik pro srovnání: [popisek, A, B, číslo A, číslo B, vyšší je lepší] */
 function h2hRows(comp) {
@@ -530,48 +539,44 @@ function h2hRows(comp) {
   ];
 }
 
-function homeH2H(comp) {
-  const [a, b] = comp.st;
-  const side = p => {
-    const s = comp.st[p];
-    return `<div class="h2-p ${comp.leader === p ? 'lead' : ''}">
-      ${avatar(p)}
-      <div class="h2-n">${nameBadge(comp, p)}</div>
-      <div class="h2-t">${levelTitle(s.lv)}</div>
-      <div class="h2-l">Level ${s.lv.lvl} · ${fmtNum(Math.max(0, s.xp))} XP</div>
-      <div class="h2-mood">${moodTag(comp, p)}</div>
-    </div>`;
-  };
-  const leadTxt = comp.leader === null ? (comp.sorted.length ? 'Vyrovnáno' : 'Rivalita začíná') : `Vede ${nm(comp.leader)} o ${Math.abs(comp.lead)}`;
-  const bar = (x, y) => { const t = x + y || 1; return [Math.round(x / t * 100), Math.round(y / t * 100)]; };
-  return `
-  <section class="h2">
-    <div class="h2-top">
-      ${side(0)}
-      <div class="h2-score">
-        <div class="h2-big"><span class="${a.w > b.w ? 'w' : ''}">${a.w}</span><i>:</i><span class="${b.w > a.w ? 'w' : ''}">${b.w}</span></div>
-        <div class="h2-lead">${leadTxt}</div>
-        <div class="small mut">${comp.sorted.length} ${plural(comp.sorted.length, 'zápas', 'zápasy', 'zápasů')}</div>
-      </div>
-      ${side(1)}
-    </div>
-    <div class="h2-xp">
-      <div class="xpb l ${comp.leader === 0 ? 'gold' : ''}"><i style="width:${a.lv.pct}%"></i></div>
-      <span class="small mut">XP</span>
-      <div class="xpb r ${comp.leader === 1 ? 'gold' : ''}"><i style="width:${b.lv.pct}%"></i></div>
-    </div>
-    <div class="h2-rows">
-      ${h2hRows(comp).map(([label, va, vb, na, nb]) => {
-        const [pa, pb] = bar(na, nb);
-        return `<div class="h2-row">
-          <b class="${na > nb ? 'best' : ''}">${va}</b><span>${label}</span><b class="${nb > na ? 'best' : ''}">${vb}</b>
-          <div class="mb l"><i style="width:${pa}%"></i></div><div class="mb r"><i style="width:${pb}%"></i></div>
-        </div>`;
-      }).join('')}
-    </div>
+/** Kostka nad ledem: fotky, skóre a kdo vede. */
+function homeCube(comp) {
+  const [a, b] = comp.st, n = comp.sorted.length;
+  const leadTxt = comp.leader === null ? (n ? 'Vyrovnáno' : 'Rivalita začíná') : `Vede ${nm(comp.leader)} o ${Math.abs(comp.lead)}`;
+  const side = p => `<div class="led-p"><span>${nameBadge(comp, p)}</span><b class="${Math.max(a.w, b.w) > 99 ? 'sm' : ''}">${comp.st[p].w}</b></div>`;
+  return `<section class="cube">
+    <i class="rope l"></i><i class="rope r"></i>
+    <div class="scr">${screenOf(0)}${screenOf(1)}<canvas id="snowTop"></canvas></div>
+    <div class="led">${side(0)}<p>${n} ${plural(n, 'zápas', 'zápasy', 'zápasů')}</p>${side(1)}</div>
+    <div class="rib">${leadTxt}</div>
   </section>`;
 }
 
+/** Karta „Jeden proti druhému“: level, XP, nálada a statistiky. */
+function h2hCard(comp) {
+  const side = p => {
+    const s = comp.st[p];
+    return `<div class="h2-p">
+      <div class="h2-n">${nm(p)}</div>
+      <div class="h2-t">${levelTitle(s.lv)}</div>
+      <div class="h2-l">Level ${s.lv.lvl}, ${fmtNum(Math.max(0, s.xp))} XP</div>
+      <div class="xpb ${comp.leader === p ? 'gold' : ''}"><i style="width:${s.lv.pct}%"></i></div>
+      <div class="h2-mood">${moodTag(comp, p)}</div>
+    </div>`;
+  };
+  const bar = (x, y) => { const t = x + y || 1; return [Math.round(x / t * 100), Math.round(y / t * 100)]; };
+  return `<section class="card h2">
+    <h2 class="sect">Jeden proti druhému</h2>
+    <div class="h2-top">${side(0)}${side(1)}</div>
+    ${h2hRows(comp).map(([label, va, vb, na, nb]) => {
+      const [pa, pb] = bar(na, nb);
+      return `<div class="h2-row">
+        <b class="${na > nb ? 'best' : ''}">${va}</b><span>${label}</span><b class="${nb > na ? 'best' : ''}">${vb}</b>
+        <div class="mb l"><i style="width:${pa}%"></i></div><div class="mb r"><i style="width:${pb}%"></i></div>
+      </div>`;
+    }).join('')}
+  </section>`;
+}
 
 /** Jméno s korunkou (leader) a hvězdičkami prestiže. */
 function nameBadge(comp, p) {
@@ -937,7 +942,7 @@ function celebrate({ kind = '', ic, k, t, s = '', confetti = false }) {
     el.className = `cele ${kind}`;
     let conf = '';
     if (confetti || kind === 'gold') {
-      const cols = kind === 'gold' ? ['#F2C14E', '#fff', '#93DAAB'] : ['#93DAAB', '#fff', '#F2C14E', '#5FA97A'];
+      const cols = kind === 'gold' ? ['#FFC857', '#fff', '#BFE0FF'] : ['#BFE0FF', '#fff', '#FFC857', '#3B82F6'];
       for (let i = 0; i < 46; i++) {
         const a = Math.random() * Math.PI * 2, d = 140 + Math.random() * 260;
         conf += `<i class="conf" style="background:${cols[i % cols.length]};--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px;--r:${rnd(720)}deg;animation-delay:${Math.random() * .15}s"></i>`;
@@ -989,17 +994,17 @@ function spinWheel({ title, icon = '🎡', labels, pick, result, actions = [{ v:
 
   const cv = ov.querySelector('canvas'), ctx = cv.getContext('2d');
   const n = shown.length, seg = (Math.PI * 2) / n, R = 340;
-  const fills = ['#13233F', '#FFFDF8', '#C8102E', '#E9E1D0'];   // barvy dresu
-  const inks = ['#FFFDF8', '#13233F', '#FFFDF8', '#13233F'];
+  const fills = ['#1857D6', '#0B1E4D', '#BFE0FF', '#0E3A9C'];   // barvy arény
+  const inks = ['#FFFFFF', '#FFFFFF', '#04102E', '#FFFFFF'];
   for (let i = 0; i < n; i++) {
     const a0 = -Math.PI / 2 + i * seg;
     let fi = i % 4;
     if (n > 1 && i === n - 1 && fi === 0) fi = 2;          // poslední výseč nesmí mít stejnou barvu jako první
     ctx.beginPath(); ctx.moveTo(R, R); ctx.arc(R, R, R, a0, a0 + seg); ctx.closePath();
     ctx.fillStyle = fills[fi]; ctx.fill();
-    ctx.strokeStyle = '#13233F'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = '#04102E'; ctx.lineWidth = 3; ctx.stroke();
     ctx.save(); ctx.translate(R, R); ctx.rotate(a0 + seg / 2);
-    ctx.fillStyle = inks[fi]; ctx.font = `600 ${n > 8 ? 22 : 26}px Poppins, sans-serif`;
+    ctx.fillStyle = inks[fi]; ctx.font = `600 ${n > 8 ? 22 : 26}px Figtree, sans-serif`;
     ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     let txt = labels[shown[i]]; if (txt.length > 18) txt = txt.slice(0, 17) + '…';
     ctx.fillText(txt, R - 26, 0);
@@ -1036,13 +1041,23 @@ function spinWheel({ title, icon = '🎡', labels, pick, result, actions = [{ v:
 /* =========================================================
    7) NAVIGACE A VYKRESLENÍ
    ========================================================= */
+const ICONS = {
+  home: '<path d="m4 11 8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>', bolt: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
+  list: '<path d="M5 6h14M5 12h14M5 18h14"/>', bars: '<path d="M5 20v-7M12 20V5M19 20v-10"/>',
+  gift: '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 6 8 4s4 0 4 3c0-3 3-5 4-3s-1 3-4 3"/>',
+  cog: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+  wheel: '<circle cx="12" cy="13" r="8"/><path d="M12 5v16M4 13h16M12 1.5v2"/>',
+  whistle: '<circle cx="9" cy="14" r="5.5"/><path d="M9 8.5h12v4h-6.7M9 14h.01"/>',
+};
+const icon = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
 const TABS = [
-  { id: 'home',  ic: '🏒', label: 'Domů' },
-  { id: 'chal',  ic: '⚡', label: 'Challenge' },
-  { id: 'hist',  ic: '📋', label: 'Zápasy' },
-  { id: 'stats', ic: '📊', label: 'Statistiky' },
-  { id: 'rew',   ic: '💰', label: 'Odměny' },
-  { id: 'set',   ic: '⚙️', label: 'Nastavení' },
+  { id: 'home',  ic: 'home', label: 'Domů' },
+  { id: 'chal',  ic: 'bolt', label: 'Výzvy' },
+  { id: 'hist',  ic: 'list', label: 'Zápasy' },
+  { id: 'stats', ic: 'bars', label: 'Statistiky' },
+  { id: 'rew',   ic: 'gift', label: 'Odměny' },
+  { id: 'set',   ic: 'cog',  label: 'Nastavení' },
 ];
 const ui = { tab: 'home', histFilter: 'all', statSub: 'over', catFilter: 'random' };
 
@@ -1051,13 +1066,14 @@ function renderNav() {
   const openPen = data.penalties.filter(p => !p.done).length;
   const badge = { chal: activeCh, rew: openPen + data.rewards.filter(r => !r.done).length };
   document.getElementById('nav').innerHTML = TABS.map(t =>
-    `<button class="${t.id === ui.tab ? 'on' : ''}" data-a="tab" data-v="${t.id}"><b>${t.ic}</b>${t.label}${badge[t.id] ? `<span class="badge">${badge[t.id]}</span>` : ''}</button>`).join('');
+    `<button class="${t.id === ui.tab ? 'on' : ''}" data-a="tab" data-v="${t.id}">${icon(t.ic)}${t.label}${badge[t.id] ? `<span class="badge">${badge[t.id]}</span>` : ''}</button>`).join('');
 }
 
 function render() {
   const comp = compute();
   const views = { home: viewHome, chal: viewChal, hist: viewHist, stats: viewStats, rew: viewRew, set: viewSet };
   document.getElementById('view').innerHTML = views[ui.tab](comp);
+  document.body.dataset.tab = ui.tab;      // stadion je naplno jen na Domů
   renderNav();
   if (ui.tab === 'rew') loadShameVideos();
 }
@@ -1122,7 +1138,7 @@ function cupCard(c) {
   const lead = c.winner === null ? (c.n ? 'Nerozhodně' : 'Zahrajte první zápas') : `${over ? 'Vyhrál' : 'Vede'} ${nm(c.winner)}${c.tieBy}`;
   const row = (l, k) => `<div class="cup-r"><b>${c[k][0]}</b><span>${l}</span><b>${c[k][1]}</b></div>`;
   return `<section class="cup">
-    <div class="row"><b class="cup-t">🏆 ${CUP.name}</b><span class="cup-d">${left}</span></div>
+    <div class="row"><h2 class="sect cup-t">${CUP.name}</h2><span class="cup-d">${left}</span></div>
     <div class="cup-s">
       <div><span>${nm(0)}</span><b>${c.pts[0]}</b></div>
       <div class="cup-l">${lead}</div>
@@ -1146,17 +1162,17 @@ function viewHome(comp) {
   const draft = loadDraft();
 
   return `
-  ${homeH2H(comp)}
+  ${homeCube(comp)}
   <div class="wrap">
-    ${draft ? `<button class="btn" data-a="new">🎯 POKRAČOVAT V SÉRII · ${draft.s[0]} : ${draft.s[1]}</button>` : `<button class="btn" data-a="new">＋ ZAPSAT ZÁPAS${data.drawnMode ? ` · ${MODES[data.drawnMode].label}` : ''}</button>`}
-    ${cupCard(comp.cup)}
-    <div class="btns3">
-      <button class="qbtn wide" data-a="new-series"><b>🎯</b>Série nájezdů</button>
-      <button class="qbtn" data-a="draw-mode"><b>🎡</b>Losuj mód</button>
-      <button class="qbtn" data-a="draw-ch"><b>⚡</b>Losuj challenge</button>
-      <button class="qbtn" data-a="draw-pen"><b>🚨</b>Losuj trest</button>
-      <button class="qbtn" data-a="draw-rew"><b>🎁</b>Losuj odměnu</button>
+    ${draft ? `<button class="btn" data-a="new">Pokračovat v sérii ${draft.s[0]} : ${draft.s[1]}</button>` : `<button class="btn" data-a="new">Zapsat zápas${data.drawnMode ? ` (${MODES[data.drawnMode].label})` : ''}</button>`}
+    <button class="btn blue" data-a="new-series">${icon('target')}Série nájezdů</button>
+    <div class="quick">
+      <button data-a="draw-mode">${icon('wheel')}Losuj mód</button>
+      <button data-a="draw-ch">${icon('bolt')}Výzva</button>
+      <button data-a="draw-pen">${icon('whistle')}Trest</button>
+      <button data-a="draw-rew">${icon('gift')}Odměna</button>
     </div>
+    ${cupCard(comp.cup)}
 
     ${vetoes.map(v => `<div class="card warn"><div class="h">🚫 Veto</div><b>${nm(1 - v.by)}</b> nesmí příští zápas hrát za <b>${esc(v.team)}</b></div>`).join('')}
 
@@ -1178,7 +1194,8 @@ function viewHome(comp) {
           <span>${nm(0)} <b style="color:var(--mint);font-size:18px">${last.s[0]} : ${last.s[1]}</b> ${nm(1)}${last.ot ? ' <span class="chip">PP/SN</span>' : ''}</span>
           <span class="small mut">${modeLabel(last)}</span>
         </div>
-      </div>` : `<div class="card empty">Zatím žádný zápas.<br>Zapiš první a rivalita začíná! 🏒</div>`}
+      </div>` : `<div class="card empty">Zatím žádný zápas.<br>Zapiš první a rivalita začíná!</div>`}
+    ${h2hCard(comp)}
   </div>`;
 }
 
@@ -1478,7 +1495,15 @@ function viewSet() {
   <div class="wrap">
     <div class="card"><div class="h">Hráči</div>
       ${[0, 1].map(p => `<label class="lbl">Hráč ${p + 1}</label><input class="field" data-name="${p}" value="${nm(p)}" maxlength="16">`).join('')}
+      <label class="lbl">Fotky na kostce</label>
+      <div class="scr set">${screenOf(0)}${screenOf(1)}</div>
+      <div class="small mut" style="margin-top:8px">Ťukni na okénko a vyber fotku. Přenese se i na druhý telefon.</div>
     </div>
+
+    <button class="card toggle" data-a="snow">
+      <span><b>Sníh</b><span class="small mut" style="display:block">Jen v tomto telefonu. Vypnutý šetří baterku.</span></span>
+      <span class="sw ${snowOn() ? 'on' : ''}"></span>
+    </button>
 
     <div class="card"><div class="h">Tresty podle rozdílu výher</div>
       ${S.leadRules.map((r, i) => `<div class="prow">
@@ -1993,6 +2018,60 @@ document.getElementById('importFile').addEventListener('change', async e => {
   }
 });
 
+/* Fotka hráče: výběr → posunutí a přiblížení v rámečku → uloží se malý výřez (asi 60 kB) */
+const PHOTO_W = 520, PHOTO_H = 650;
+let crop = null;                              // { p, img, z, x, y }  x, y = střed výřezu ve fotce
+function photoStart(p) {
+  crop = { p };
+  if (!photoOf(p)) { document.getElementById('photoFile').click(); return; }
+  showModal(`<h3>Fotka: ${nm(p)}</h3>
+    <button class="btn" data-a="photo-pick">Vybrat jinou fotku</button>
+    <button class="btn danger" data-a="photo-del" data-v="${p}">Odebrat fotku</button>
+    <button class="btn ghost" data-a="modal-close">Zrušit</button>`);
+}
+function savePhoto(p, img) { data.photos['p' + p] = { img, at: Date.now() }; persist(); hideModal(); render(); }
+function drawCrop() {
+  const cv = document.getElementById('cropCv');
+  if (!cv || !crop?.img) return;
+  const { img } = crop, k = Math.max(PHOTO_W / img.width, PHOTO_H / img.height) * crop.z;   // k = kolikrát je fotka zvětšená
+  const hw = PHOTO_W / 2 / k, hh = PHOTO_H / 2 / k;
+  crop.k = k;
+  crop.x = Math.min(img.width - hw, Math.max(hw, crop.x));                                  // okraj fotky nesmí do rámečku
+  crop.y = Math.min(img.height - hh, Math.max(hh, crop.y));
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#1857D6'; ctx.fillRect(0, 0, PHOTO_W, PHOTO_H);                          // pod fotku bez pozadí patří modrá
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, crop.x - hw, crop.y - hh, hw * 2, hh * 2, 0, 0, PHOTO_W, PHOTO_H);
+}
+document.getElementById('photoFile').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file || !crop) return;
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.src = url;
+  try { await img.decode(); } catch (err) { URL.revokeObjectURL(url); toast('⚠️', 'Fotka', 'Tenhle obrázek nejde otevřít, zkus jiný', true); return; }
+  Object.assign(crop, { img, z: 1, x: img.width / 2, y: img.height / 2 });
+  showModal(`<h3>Fotka: ${nm(crop.p)}</h3>
+    <p class="mut" style="font-size:14px">Posuň fotku prstem, ať je obličej uprostřed.</p>
+    <canvas id="cropCv" width="${PHOTO_W}" height="${PHOTO_H}"></canvas>
+    <label class="lbl" for="cropZ">Přiblížení</label>
+    <input type="range" id="cropZ" min="1" max="4" step="0.02" value="1">
+    <button class="btn" data-a="photo-save">Uložit fotku</button>
+    <button class="btn ghost" data-a="modal-close">Zrušit</button>`);
+  drawCrop();
+  const cv = document.getElementById('cropCv');
+  let last = null;
+  cv.addEventListener('pointerdown', ev => { last = [ev.clientX, ev.clientY]; cv.setPointerCapture(ev.pointerId); });
+  cv.addEventListener('pointermove', ev => {
+    if (!last) return;
+    const s = PHOTO_W / cv.getBoundingClientRect().width / crop.k;
+    crop.x -= (ev.clientX - last[0]) * s; crop.y -= (ev.clientY - last[1]) * s;
+    last = [ev.clientX, ev.clientY]; drawCrop();
+  });
+  for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { last = null; });
+  document.getElementById('cropZ').addEventListener('input', ev => { crop.z = +ev.target.value; drawCrop(); });
+});
+
 /* Video do Síně hanby: pendingShame = { p, text } čeká na výběr souboru */
 let pendingShame = null;
 function shameStart(p = null, text = '') {
@@ -2039,6 +2118,13 @@ document.addEventListener('click', async e => {
     case 'stat-sub': ui.statSub = v; render(); break;
     case 'cat-filter': ui.catFilter = v; render(); break;
     case 'modal-close': hideModal(); break;
+
+    /* fotky a sníh */
+    case 'photo': photoStart(+v); break;
+    case 'photo-pick': document.getElementById('photoFile').click(); break;
+    case 'photo-save': savePhoto(crop.p, document.getElementById('cropCv').toDataURL('image/jpeg', .86)); crop = null; break;
+    case 'photo-del': savePhoto(+v, ''); break;
+    case 'snow': setSnow(!snowOn()); render(); break;
 
     /* zápas */
     case 'new': openForm(null); break;
@@ -2282,6 +2368,9 @@ function mergeStates(newer, older) {
   }
   out.seasonsClosed = [...new Set([...(out.seasonsClosed || []), ...(o.seasonsClosed || [])])];
   out.cupsClosed = [...new Set([...out.cupsClosed, ...o.cupsClosed])];
+  // fotky: u každého hráče platí ta později vybraná, ať ji nepřepíše zápas z druhého telefonu
+  out.photos = { ...out.photos };
+  for (const k of ['p0', 'p1']) if ((o.photos[k]?.at || 0) > (out.photos[k]?.at || 0)) { out.photos[k] = o.photos[k]; added++; }
   return { state: out, added };
 }
 
@@ -2391,7 +2480,7 @@ async function showSyncQR() {
     <button class="btn ghost" data-a="modal-close">Hotovo</button>`);
   try {
     await loadQRLib();
-    new QRCode(document.getElementById('syncQR'), { text: Sync.link(), width: 220, height: 220, colorDark: '#13233F', colorLight: '#ffffff' });
+    new QRCode(document.getElementById('syncQR'), { text: Sync.link(), width: 220, height: 220, colorDark: '#04102E', colorLight: '#ffffff' });
   } catch (e) { document.getElementById('syncQR').textContent = 'QR se nenačetl, pošli odkaz výše.'; }
 }
 
@@ -2439,10 +2528,64 @@ document.addEventListener('click', async e => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Sync.room) Sync.connect(); });
 
 /* =========================================================
+   SNÍH — padá za kartami přes stadion a na Domů i před fotkami na kostce.
+   Kreslí se 30× za sekundu; nekreslí se při zápisu zápasu, na pozadí
+   a když má telefon zapnuté „omezit pohyb“.
+   ========================================================= */
+const SNOW_KEY = 'nhl14-rivalita-snih';
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function snowOn() { try { return localStorage.getItem(SNOW_KEY) !== '0'; } catch (e) { return true; } }
+function setSnow(on) { try { localStorage.setItem(SNOW_KEY, on ? '1' : '0'); } catch (e) {} Snow.start(); }
+const Snow = {
+  flakes: Array.from({ length: 90 }, () => {
+    const z = Math.random();                  // hloubka: blízké vločky jsou větší a rychlejší
+    return { x: Math.random(), y: Math.random(), r: .7 + z * z * 2.4, v: 16 + z * 46, a: .3 + z * .55, ph: Math.random() * 6 };
+  }),
+  last: 0, raf: 0,
+  paint(cv, w, h, dx, dy) {
+    const d = Math.min(2, devicePixelRatio || 1), W = Math.round(w * d), H = Math.round(h * d);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const c = cv.getContext('2d');
+    c.setTransform(d, 0, 0, d, -dx * d, -dy * d);
+    c.clearRect(dx, dy, w, h);
+    c.fillStyle = '#fff';
+    for (const f of this.flakes) {
+      const x = f.x * innerWidth, y = f.y * (innerHeight + 10) - 5;
+      if (x < dx - 4 || x > dx + w + 4 || y < dy - 4 || y > dy + h + 4) continue;
+      c.globalAlpha = f.a; c.beginPath(); c.arc(x, y, f.r, 0, 7); c.fill();
+    }
+  },
+  draw() {
+    this.paint(document.getElementById('snow'), innerWidth, innerHeight, 0, 0);
+    const top = document.getElementById('snowTop');
+    if (top) { const b = top.getBoundingClientRect(); if (b.bottom > 0) this.paint(top, b.width, b.height, b.left, b.top); }
+  },
+  tick(t) {
+    this.raf = requestAnimationFrame(x => this.tick(x));
+    if (t - this.last < 32) return;
+    const dt = Math.min(.1, (t - this.last) / 1000); this.last = t;
+    if (document.getElementById('sheet').classList.contains('open')) return;
+    for (const f of this.flakes) {
+      f.y += f.v * dt / innerHeight; f.x += Math.sin(t / 1400 + f.ph) * 13 * dt / innerWidth;
+      if (f.y > 1) { f.y = 0; f.x = Math.random(); }
+    }
+    this.draw();
+  },
+  start() {
+    cancelAnimationFrame(this.raf);
+    const on = snowOn() && !calm.matches;
+    document.body.classList.toggle('nosnow', !on);
+    if (on) this.raf = requestAnimationFrame(x => this.tick(x));
+  },
+};
+calm.addEventListener?.('change', () => Snow.start());
+
+/* =========================================================
    START
    ========================================================= */
 document.getElementById('teamsList').innerHTML = TEAMS.map(t => `<option value="${esc(t)}">`).join('');
 render();
+Snow.start();
 closeSeasons();
 joinFromLink();
 if (!Sync.room) closeCup();
