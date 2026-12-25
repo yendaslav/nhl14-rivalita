@@ -307,7 +307,7 @@ function achView(comp) {
 }
 
 /* ---------- Výchozí fotky ---------- */
-const DEFAULT_PHOTOS = ['foto-modry.jpg', 'foto-bily.jpg'];
+const DEFAULT_PHOTOS = ['foto-bily.jpg', 'foto-modry.jpg'];
 function defaultPhoto(p) { return DEFAULT_PHOTOS[data.settings.photoSwap ? 1 - p : p]; }
 function photoSwapCard() {
   return `<div class="card"><div class="h">Profilové fotky</div>
