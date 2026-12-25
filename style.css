@@ -5,30 +5,32 @@
 
 /* ---------- Design tokeny ---------- */
 :root{
-  --bg:#04102E;
-  --card:#0B1530;
-  --card2:#14224A;
-  --line:#26386A;
-  --led:#030816;
-  --blue:#1857D6; --blue2:#0E3A9C;
-  --mint:#BFE0FF;                       /* ledová = hlavní akcent */
-  --mint-soft:rgba(191,224,255,.13);
-  --on-accent:#04102E;
-  --gold:#FFC857;
-  --red:#FF7584; --red-soft:rgba(255,117,132,.14);
-  --txt:#F3F8FF; --mut:#A3B8DE;
-  --easy:#6FE3B2; --mid:#FFC857; --hard:#FF7584;
-  --num:"Chakra Petch",Figtree,sans-serif;
+  --bg:#EDF2F8;
+  --card:#FFFFFF;
+  --card2:#F1F5FA;
+  --line:#D9E2EC;
+  --led:#0D1116;
+  --ink:#0D1116;
+  --blue:#1F5EFF; --blue2:#1F5EFF;
+  --mint:#1F5EFF;                       /* hlavní akcent: modrá čára */
+  --mint-soft:rgba(31,94,255,.1);
+  --on-accent:#FFFFFF;
+  --gold:#946200;
+  --red:#C8102E; --red-soft:rgba(200,16,46,.09);
+  --txt:#0D1116; --txt2:#39424E; --mut:#55606E;
+  --easy:#0B7A50; --mid:#946200; --hard:#C8102E;
+  --num:"Barlow Condensed",Barlow,sans-serif;
+  --sh:0 6px 18px rgba(20,50,90,.1);
   --nav-h:70px;
   --safe-b:env(safe-area-inset-bottom,0px);
   --safe-t:env(safe-area-inset-top,0px);
-  color-scheme:dark;
+  color-scheme:light;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
 ::selection{background:var(--blue);color:#fff}
 :focus-visible{outline:2px solid var(--mint);outline-offset:2px}
-body{font-family:Figtree,system-ui,sans-serif;color:var(--txt);min-height:100vh;touch-action:manipulation;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
+body{font-family:Barlow,system-ui,sans-serif;color:var(--txt);min-height:100vh;touch-action:manipulation;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 input,textarea,select{font:inherit;color:inherit}
 .hidden{display:none!important}
@@ -92,13 +94,13 @@ label.lbl{display:block;font-size:13px;color:var(--mut);margin:10px 0 6px}
 .ch-hero h1{font-size:40px;font-weight:900;letter-spacing:-1px;line-height:1}
 .ch-hero h1 span{color:var(--mint)}
 .ch-score{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;margin-top:16px;gap:8px}
-.ch-score .n{font-size:13px;color:#CFE2FF;font-weight:600}
+.ch-score .n{font-size:13px;color:rgba(255,255,255,.86);font-weight:600}
 .ch-score .v{font-size:44px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 .ch-score .r{text-align:right}
-.ch-score .vs{font-size:12px;color:#CFE2FF;padding-bottom:8px}
+.ch-score .vs{font-size:12px;color:rgba(255,255,255,.86);padding-bottom:8px}
 .chal{position:relative;overflow:hidden}
 .chal-n{font-size:18px;font-weight:800;line-height:1.2;margin:6px 0 4px}
-.chal-t{font-size:14px;line-height:1.45;color:#D5E3FB}
+.chal-t{font-size:14px;line-height:1.45;color:var(--txt2)}
 .chal-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chal-act{display:flex;gap:8px;margin-top:12px}
 .chal-act .pill{flex:1}
@@ -146,7 +148,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:14px}
 .ach .tx b{display:block;font-size:15px}
 .ach .tx span{font-size:12px;color:var(--mut)}
 .ach .who{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
-.ach .who i{font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--card2);color:#8398C4;white-space:nowrap}
+.ach .who i{font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--card2);color:var(--mut);white-space:nowrap}
 .ach .who i.on{background:var(--mint-soft);color:var(--mint)}
 
 /* ---------- ODMĚNY: pokladna, síň hanby ---------- */
@@ -187,7 +189,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:14px}
 .colon{font-size:40px;font-weight:900;color:var(--mut)}
 .teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .toggle{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:64px}
-.sw{width:58px;height:34px;border-radius:99px;background:#33477D;position:relative;transition:background .2s;flex:0 0 auto}
+.sw{width:58px;height:34px;border-radius:99px;background:#C3CEDB;position:relative;transition:background .2s;flex:0 0 auto}
 .sw::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}
 .sw.on{background:var(--mint)}
 .sw.on::after{transform:translateX(24px)}
@@ -198,7 +200,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:14px}
 .cnt{display:flex;align-items:center;gap:4px}
 .cnt button{width:40px;height:44px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:20px;font-weight:700}
 .cnt b{width:26px;text-align:center;font-size:18px;font-variant-numeric:tabular-nums}
-.cnt b.z{color:#8398C4}
+.cnt b.z{color:var(--mut)}
 .skhead{display:grid;grid-template-columns:1fr 1fr;font-size:12px;color:var(--mut);font-weight:600;margin-bottom:4px}
 .skhead span:last-child{text-align:right}
 .tiewarn{color:var(--red);font-size:13px;text-align:center;font-weight:600}
@@ -226,7 +228,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:14px}
 .wheel .hub{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);border-radius:50%;background:var(--bg);border:3px solid var(--mint);display:grid;place-items:center;font-size:26px;z-index:2}
 .wheel-res{width:100%;max-width:420px;text-align:center;display:flex;flex-direction:column;gap:10px;animation:up .35s cubic-bezier(.2,1.3,.4,1)}
 .wheel-res .big{font-size:26px;font-weight:900;line-height:1.2}
-.wheel-res .sub{color:#D5E3FB;font-size:14px;line-height:1.45}
+.wheel-res .sub{color:var(--txt2);font-size:14px;line-height:1.45}
 
 /* ---------- Velké animace (achievement / trest / šampion) ---------- */
 .cele{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:24px;overflow:hidden;
@@ -244,7 +246,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:14px}
 .cele.red .ck{color:var(--red)}
 .cele.gold .ck{color:var(--gold)}
 .ct{font-size:34px;font-weight:900;line-height:1.1;margin-top:6px}
-.cs{color:#D5E3FB;margin:8px auto 0;font-size:16px;line-height:1.4;max-width:340px}
+.cs{color:var(--txt2);margin:8px auto 0;font-size:16px;line-height:1.4;max-width:340px}
 .ctap{color:var(--mut);font-size:12px;margin-top:26px}
 .conf{position:absolute;top:45%;left:50%;width:9px;height:15px;border-radius:2px;z-index:1;animation:burst 1.5s cubic-bezier(.1,.8,.3,1) forwards}
 
@@ -277,7 +279,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:14px}
 .tsel .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;line-height:1.25}
 .tbadge{display:inline-grid;place-items:center;flex:0 0 auto;width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,var(--c1) 0 60%,var(--c2,var(--c1)) 60%);color:#fff;font-size:11px;font-weight:800;letter-spacing:.03em;text-shadow:0 1px 2px rgba(0,0,0,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);vertical-align:middle}
 .tbadge.sm{width:26px;height:26px;border-radius:8px;font-size:8px}
-.tbadge.custom{--c1:#33477D;--c2:#26386A}
+.tbadge.custom{--c1:#C3CEDB;--c2:#26386A}
 .tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .tpick{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 8px;border-radius:14px;background:var(--card2);border:1px solid var(--line);text-align:left;font-size:12.5px;font-weight:600;line-height:1.2;min-width:0}
 .tpick span:last-child{overflow:hidden;text-overflow:ellipsis}
@@ -395,3 +397,302 @@ body:not([data-tab=home]) #arena{opacity:.35}
 .dots i.on{background:var(--mint)}
 .seg.tight{gap:3px}
 .seg.tight button{font-size:12.5px;padding:0 2px;white-space:nowrap}
+
+/* =========================================================
+   ROLE A XP NA KOSTCE
+   ========================================================= */
+.lvl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+.lvl-p{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px 11px;background:var(--led);border-radius:4px;min-width:0}
+.lvl-p:last-child{align-items:flex-end;text-align:right}
+.lvl-p b{font-size:17px;font-weight:800;line-height:1.2;margin-top:6px}
+.lvl-t{font-size:13px;font-weight:700;color:var(--mint)}
+.lvl-p .xpb{width:100%;margin:7px 0 4px}
+.lvl-p:last-child .xpb i{margin-left:auto}
+.lvl-x{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.lvl-m{font-size:12px;font-weight:600;margin-top:3px}
+.lvl-n{margin-top:7px;font-size:12px;color:var(--mut);text-align:center}
+.role{font:700 13px/1 var(--num);letter-spacing:.09em;text-transform:uppercase;padding:6px 9px 5px;border-radius:3px;background:var(--card2);color:var(--mut)}
+.role.hrac{background:var(--gold);color:#2A1B00}
+.role.srac{background:var(--red);color:#3A0009}
+
+/* ---------- Domů: nové akce ---------- */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.duo .btn{font-size:15px;gap:8px;padding:0 8px;line-height:1.15}
+.btn .ico{vertical-align:-6px;margin-right:8px}
+.btn.blue .ico,.duo .btn .ico{margin-right:0}
+.btn.ghost .ico{width:20px;height:20px;vertical-align:-4px}
+.quick.six{grid-template-columns:repeat(3,1fr)}
+.quick.six button{min-height:68px}
+.lead{font-size:15px;line-height:1.45;color:var(--txt2)}
+.title.sub{display:flex;align-items:center;gap:10px;padding-left:12px}
+.backb{width:44px;height:44px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;flex:none}
+
+/* ---------- Plán dalšího zápasu ---------- */
+.plan{border-color:var(--mint)}
+.pl-vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:10px 0 4px;padding:10px 12px;background:var(--led);border-radius:4px}
+.pl-vs .r,.pl-vs>div:last-child{text-align:right}
+.pl-vs>div:last-child .pl-t{flex-direction:row-reverse}
+.pl-vs small{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+.pl-t{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px}
+.pl-t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.pl-r{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.35}
+.pl-r span{color:var(--mut)}
+.pl-r b{font-weight:600}
+.plan .pl-vs+.pl-r,.card>.pl-r:first-child{border-top:0}
+.pl-a{display:flex;gap:8px;margin-top:10px}
+.pl-a .pill{flex:1;gap:8px}
+.pl-a .ico{width:20px;height:20px}
+.wheel-team{display:flex;justify-content:center}
+.wheel-team .tbadge{width:64px;height:64px;border-radius:14px}
+.hub .ico{width:28px;height:28px;color:var(--mint)}
+.cic .ico{width:96px;height:96px;stroke-width:1.3}
+
+/* ---------- Balíček zápasu ---------- */
+.mxs{padding:4px 12px}
+.mx{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.mx:first-child{border-top:0}
+.mx-t{display:block;text-align:left;min-height:48px;padding:2px 4px;min-width:0}
+.mx-t span{display:block;font-size:12px;color:var(--mut);font-weight:600}
+.mx-t b{display:block;font-size:15px;font-weight:700;line-height:1.3;margin-top:2px}
+.mx-t .tbadge{vertical-align:-7px}
+.mx.nil .mx-t b{color:var(--mut);font-weight:500}
+.mx-b{width:44px;height:44px;border-radius:12px;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);flex:none}
+.mx-b .ico{width:21px;height:21px}
+.mx-b.on{background:var(--mint);border-color:var(--mint);color:var(--on-accent)}
+.mx.lk .mx-t b{color:var(--mint)}
+.plist{display:flex;flex-direction:column;gap:6px;max-height:44vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:var(--line) transparent}
+.plist button{min-height:48px;padding:8px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);text-align:left;font-size:14px;font-weight:600;line-height:1.35}
+.plist button.on{border-color:var(--mint);color:var(--mint)}
+.inrow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center}
+
+/* ---------- Rivality Cup ---------- */
+.trophy{width:92px;height:115px;flex:none;filter:drop-shadow(0 12px 16px rgba(0,6,30,.6))}
+.trophy.sm{width:34px;height:42px;filter:none}
+.trophy.big{width:150px;height:188px}
+.tr-c{fill:var(--gold)}.tr-b{fill:#D9A53A}.tr-p{fill:#0B1E4D;stroke:var(--gold);stroke-width:2}
+.tr-h{fill:none;stroke:var(--gold);stroke-width:7;stroke-linecap:round}
+.tr-s{fill:none;stroke:#FFE7A8;stroke-width:5;stroke-linecap:round;opacity:.7}
+.tr-k{fill:#7A4B00}
+.cuph{display:flex;align-items:center;gap:16px;margin:0 16px 14px;padding:16px;border-radius:12px;background:var(--blue2)}
+.cuph h2{font-size:22px;font-weight:800;line-height:1.15}
+.cuph p{font-size:14px;line-height:1.4;color:var(--txt2);margin-top:6px}
+.tally{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:9px 14px 10px;background:var(--led);border-radius:4px;text-align:center}
+.tally span{display:block;font-size:13px;font-weight:600}
+.tally b{display:block;font:700 54px/1 var(--num);color:var(--gold);font-variant-numeric:tabular-nums}
+.tally i{font-style:normal;font-size:13px;font-weight:700;color:var(--gold)}
+.howto{padding-left:20px;margin-top:8px;font-size:14px;line-height:1.5;color:var(--txt2)}
+.howto li+li{margin-top:6px}
+.hof{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.sect+.hof{border-top:0}
+.hof div{flex:1;min-width:0}
+.hof b{display:block;font-size:16px}
+.hof span{font-size:12px;color:var(--mut)}
+.tourc{display:flex;align-items:center;gap:12px;border-color:var(--gold)}
+.tourc b{display:block;font-size:16px;font-weight:800}
+.tourc small{display:block;font-size:13px;color:var(--mut);line-height:1.35;margin-top:2px}
+.td{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.td>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.td h3{font-size:14px;font-weight:800}
+.td .tsel{min-height:48px;padding:0 8px;gap:8px;font-size:12.5px}
+.tbadge.custom.sm{font-size:11px}
+
+.brk{display:flex;gap:14px;overflow-x:auto;padding:2px 16px 16px;scroll-snap-type:x proximity;scroll-padding:0 16px;scrollbar-color:var(--line) transparent}
+.brk-c{flex:0 0 min(74vw,270px);display:flex;flex-direction:column;scroll-snap-align:start}
+.brk-c h3{font-size:14px;font-weight:800;color:var(--mint);margin-bottom:8px}
+.brk-m{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px}
+.bm{position:relative;display:block;width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:2px 10px;text-align:left}
+.bm.go{border-color:var(--mint)}
+.brk-c+.brk-c .bm::before{content:"";position:absolute;right:100%;top:50%;width:14px;height:1px;background:var(--line)}
+.bm-r{display:flex;align-items:center;gap:8px;min-height:42px;font-size:13px}
+.bm-r+.bm-r{border-top:1px solid var(--line)}
+.bm-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.bm-r b{font:700 20px/1 var(--num);min-width:16px;text-align:right;font-variant-numeric:tabular-nums}
+.bm-r.w .bm-n,.bm-r.w b{color:var(--mint)}
+.bm-r.l{opacity:.55}
+.bm-r.tbd .bm-n{color:var(--mut);font-weight:500}
+.own{font-style:normal;font-size:11px;font-weight:800;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--blue);color:#fff}
+.own.o1{background:var(--mint);color:var(--on-accent)}
+.bm-x{display:block;font-size:11px;font-weight:700;color:var(--red);padding:0 0 6px}
+
+/* ---------- Nastavení: edice ---------- */
+.card>.toggle{width:100%;text-align:left;border-top:1px solid var(--line)}
+.pk{border-top:1px solid var(--line);padding:4px 0}
+.pk summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700;cursor:pointer}
+.pk h4{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin:8px 0 4px}
+.pk-i{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 0;text-align:left;font-size:14px;line-height:1.35;border-top:1px solid rgba(191,224,255,.1)}
+.pk-i i{font-style:normal;font-size:12px;font-weight:700;color:var(--mint);flex:none}
+.pk-i.off span{color:var(--mut);text-decoration:line-through}
+.pk-i.off i{color:var(--red)}
+
+/* =========================================================
+   LED — světlý vzhled: bílé kluziště, černé puky, modrá a červená čára
+   ========================================================= */
+html{background:var(--bg)}
+#arena{background:linear-gradient(175deg,#F8FBFE 0,#E4ECF5 100%);opacity:1!important}
+#arena::after{display:none}
+#snow,#snowTop{display:none}
+::selection{background:var(--ink);color:#fff}
+.cd,.title,.sect,.btn,.rk-s,.role,.rk-n{font-family:var(--num)}
+
+.card{border:0;border-radius:20px;box-shadow:var(--sh)}
+.card.hot{box-shadow:var(--sh),inset 0 0 0 2px var(--blue)}
+.card.warn{box-shadow:var(--sh),inset 0 0 0 2px rgba(200,16,46,.45)}
+.card.goldc,.plan,.tourc{box-shadow:var(--sh),inset 0 0 0 2px #F2B705}
+.h{font-weight:700;letter-spacing:.06em}
+.title{font-size:36px;font-weight:800;text-transform:uppercase;letter-spacing:.01em;line-height:1}
+.title em{color:var(--red)}
+.sect{font-size:24px;font-weight:800;text-transform:uppercase;letter-spacing:.01em}
+
+/* Puky: hlavní tlačítka */
+.btn{border-radius:99px;background:var(--ink);color:#fff;font-size:24px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;min-height:60px;box-shadow:0 6px 0 #000,0 14px 20px rgba(13,17,22,.22);margin-bottom:6px;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 #000,0 4px 8px rgba(13,17,22,.2)}
+.btn.ghost{background:#fff;color:var(--ink);border:0;box-shadow:var(--sh),inset 0 0 0 2px var(--ink);font-size:20px;min-height:54px;margin-bottom:0}
+.btn.ghost:active{transform:scale(.98);box-shadow:inset 0 0 0 2px var(--ink)}
+.btn.danger{background:#fff;color:var(--red);border:0;box-shadow:inset 0 0 0 2px var(--red);font-size:20px;margin-bottom:0}
+.btn.gold{background:#F2B705;color:var(--ink);box-shadow:0 6px 0 #9A7400,0 14px 20px rgba(13,17,22,.18)}
+.duo .btn,.btn.blue{flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:10px;min-height:104px;padding:14px;border-radius:20px;background:#fff;color:var(--ink);font-size:22px;line-height:1.02;text-align:left;box-shadow:var(--sh);margin-bottom:0}
+.duo .btn:active{transform:scale(.97);box-shadow:var(--sh)}
+.duo .btn .ico{width:28px;height:28px;color:var(--blue)}
+.duo .btn:last-child .ico{color:var(--red)}
+.quick,.quick.six{background:none;gap:10px 8px}
+.quick button{min-height:66px;border-radius:99px;background:var(--ink);color:#fff;font:700 15px var(--num);text-transform:uppercase;letter-spacing:.05em;gap:3px;box-shadow:0 5px 0 #000;transition:transform .08s,box-shadow .08s}
+.quick button .ico{width:20px;height:20px}
+.quick button:active{transform:translateY(4px);box-shadow:0 1px 0 #000;color:#fff}
+.pill{font-weight:700}
+.pill.gold{background:#FFF1C7;color:#6B4700}
+.seg{border:0;box-shadow:var(--sh)}
+.seg button.on,.fbtn.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.fbtn{border:0;box-shadow:var(--sh)}
+.xpb{background:#E3EAF2}
+.sw.on{background:var(--ink)}
+.field{background:#fff}
+.closex,.backb{border:0;box-shadow:var(--sh);background:#fff}
+
+/* Navigace */
+.nav{background:rgba(255,255,255,.94);border-top:1px solid var(--line)}
+.nav button.on{color:var(--red)}
+.nav .badge{background:var(--red);color:#fff}
+
+/* Kluziště na úvodu */
+.rink{position:relative;margin:calc(14px + var(--safe-t)) 16px 16px;padding:14px 14px 0;border-radius:28px;background:#fff;box-shadow:0 12px 32px rgba(20,50,90,.16);overflow:hidden}
+.rl{position:absolute;pointer-events:none}
+.rl.c{left:50%;top:0;bottom:0;width:5px;margin-left:-2.5px;background:#E21F3D}
+.rl.b1,.rl.b2{top:0;bottom:0;width:4px;background:var(--blue);opacity:.16}
+.rl.b1{left:18%}.rl.b2{right:18%}
+.rl.o{left:50%;top:calc(42vw + 34px);width:92px;height:92px;margin:-46px 0 0 -46px;border:3px solid var(--blue);border-radius:50%;opacity:.22}
+.rk-g{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.rk-p{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+.rink .scr-p{width:100%;border-radius:20px;background:linear-gradient(160deg,#3D78FF,#1238B8);color:#fff;box-shadow:0 8px 18px rgba(20,50,90,.22);border:4px solid #fff}
+.rink .p1 .scr-p{background:linear-gradient(160deg,#FF4D66,#A30F28)}
+.scr-p+.scr-p{background:linear-gradient(160deg,#FF4D66,#A30F28)}
+.scr-p{color:#fff}
+.scr-p b{font-weight:800}
+.rk-n{margin-top:10px;font-size:19px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-n span{font-size:15px}
+.rk-s{font-size:clamp(84px,27vw,116px);font-weight:800;line-height:.92;font-variant-numeric:tabular-nums;background:#fff;padding:0 6px;border-radius:12px}
+.rk-s.sm{font-size:clamp(56px,18vw,76px)}
+.role{font-size:15px;font-weight:800;letter-spacing:.07em;padding:5px 12px 4px;border-radius:99px;margin-top:4px;background:var(--card2);color:var(--mut);white-space:nowrap}
+.role.hrac{background:var(--ink);color:#FFD23F}
+.role.srac{background:#FFE1E5;color:#A30F28}
+.rk-w{font-size:12px;color:var(--mut);margin-top:4px;background:#fff;padding:0 4px;line-height:1.3}
+.rk-l{display:flex;justify-content:space-between;align-items:baseline;gap:6px;width:100%;margin-top:10px;font-size:12px;color:var(--mut);background:#fff}
+.rk-l b{font:800 17px var(--num);color:var(--txt);text-transform:uppercase;white-space:nowrap}
+.rk-l span{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rk-p .xpb{width:100%;height:8px;margin-top:5px}
+.rk-p.p1 .xpb i,.p1 .xpb i{background:#E21F3D}
+.rk-t{font-size:12px;font-weight:600;color:var(--txt2);margin-top:5px;background:#fff;padding:0 4px}
+.rk-tr{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:8px}
+.rk-tr i{font-style:normal;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--txt2);white-space:nowrap}
+.rk-q{position:relative;margin:14px -14px 0;padding:11px 14px 12px;background:var(--ink);color:#fff;text-align:center}
+.rk-q b{display:block;font:800 22px/1.1 var(--num);text-transform:uppercase;letter-spacing:.03em}
+.rk-q span{display:block;font-size:13px;color:#C9D2DE;margin-top:2px}
+.crown{filter:none}
+
+/* Zajímavosti, minulá sezóna */
+.fact-h{display:flex;justify-content:space-between;align-items:baseline}
+.fact-h span{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.fact p{font-size:18px;font-weight:600;line-height:1.35;margin:8px 0 12px}
+.fact .pill{width:100%}
+.seasc{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.seasc small{display:block;font-size:12px;color:var(--mut);text-transform:capitalize}
+.seasc b{display:block;font:800 22px/1.1 var(--num);text-transform:uppercase;margin-top:2px}
+.seasc i{font-style:normal;font-weight:700;font-size:14px;color:#fff;background:var(--ink);padding:9px 16px;border-radius:99px;flex:none}
+button.season{width:100%;text-align:left;min-height:56px}
+.snav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.snav b{font:800 22px var(--num);text-transform:uppercase;text-align:center}
+.snav .pill:last-child{justify-self:end}
+.snav .pill:first-child{justify-self:start}
+.sesc{position:relative;overflow:hidden;padding:16px 16px 0}
+.sesc::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:5px;margin-left:-2.5px;background:#E21F3D}
+.ses-g{position:relative;display:grid;grid-template-columns:1fr 1fr;text-align:center}
+.ses-g span{font:700 17px var(--num);text-transform:uppercase;letter-spacing:.08em}
+.ses-g b{display:block;font:800 96px/.95 var(--num)}
+.ses-c{position:relative;margin:12px -16px 0;padding:10px;background:var(--ink);color:#fff;text-align:center;font:800 19px var(--num);text-transform:uppercase;letter-spacing:.03em}
+.cmpr{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.sect+.cmpr{border-top:0}
+.cmpr b{font:800 24px var(--num);font-variant-numeric:tabular-nums}
+.cmpr b:last-child{text-align:right}
+.cmpr b.best{color:var(--blue)}
+.cmpr b:last-child.best{color:var(--red)}
+.cmpr span{font-size:13px;color:var(--mut)}
+.cmpr.txt b{font:600 13px/1.25 Barlow,sans-serif}
+
+/* Odznaky */
+.achtop{display:grid;gap:12px}
+.achtop .row span{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.achtop .xpb{margin-top:6px}
+.achf{margin:0 -16px;padding:2px 16px 8px}
+.agrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.at{position:relative;background:#fff;border-radius:20px;padding:14px 12px 12px;box-shadow:var(--sh);display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.at .ic{width:48px;height:48px;border-radius:50%;background:var(--ink);display:grid;place-items:center;font-size:25px;margin-bottom:8px;box-shadow:0 4px 0 #000}
+.at b{font:800 19px/1.05 var(--num);text-transform:uppercase}
+.at span{font-size:12.5px;line-height:1.3;color:var(--mut)}
+.at-w{position:absolute;top:12px;right:10px;display:flex;gap:4px}
+.at-w i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--card2);color:#9AA5B3}
+.at-w i.on.p0{background:var(--blue);color:#fff}
+.at-w i.on.p1{background:#E21F3D;color:#fff}
+.at.locked{box-shadow:none;background:rgba(255,255,255,.55)}
+.at.locked .ic{background:#DCE3EC;box-shadow:none;filter:grayscale(1);opacity:.6}
+.at.locked b{color:var(--mut)}
+.ach .ic{background:var(--ink);border-radius:50%}
+.ach .who i{color:var(--mut)}
+
+/* Tmavé plochy, které zůstávají tmavé */
+.tally,.pl-vs,.lvl-p,.led{color:#fff}
+.tally b,.tally i{color:#FFD23F}
+.pl-vs small{color:#B9C4D2}
+.ch-hero,.cuph{color:#fff;background:var(--ink);border-radius:24px}
+.ch-hero h1{font-family:var(--num);text-transform:uppercase}
+.ch-hero h1 span{color:#FFD23F}
+.cuph p{color:#C9D2DE}
+.own.o1{background:#E21F3D;color:#fff}
+.bm{border:0;box-shadow:var(--sh)}
+.bm.go{box-shadow:var(--sh),inset 0 0 0 2px var(--blue)}
+.bm-r.w .bm-n,.bm-r.w b{color:var(--txt);font-weight:800}
+.mx-b.on{background:var(--ink);border-color:var(--ink)}
+.mx.lk .mx-t b{color:var(--blue)}
+.match .pn.win,.lm-s i.w,.sp.win .v{color:var(--txt)}
+.lm-s{color:#9AA5B3}
+.sp{border:0;box-shadow:var(--sh)}
+.sp.win{box-shadow:var(--sh),inset 0 0 0 2px var(--ink)}
+.sp .pm button.plus{background:var(--ink);color:#fff}
+.modal{background:rgba(13,17,22,.55)}
+.modal .box{border:0}
+.toast{border:0;box-shadow:0 10px 30px rgba(13,17,22,.25),inset 0 0 0 2px var(--blue)}
+.toast.red{box-shadow:0 10px 30px rgba(13,17,22,.25),inset 0 0 0 2px var(--red)}
+.meter i{border-color:#fff;box-shadow:0 2px 8px rgba(13,17,22,.35)}
+/* Kolo štěstí a oslavy zůstávají v hale: tmavé pozadí, světlý text */
+.wheel-ov,.cele{--txt:#fff;--txt2:#D5E3FB;--mut:#B4C2D9;--mint:#9CC2FF;--card:#12161D;--bg:#0D1116;--gold:#FFD23F;--red:#FF7584;--line:#2B3442;color:#fff;color-scheme:dark}
+.wheel-ov .btn,.cele .btn{background:#fff;color:var(--ink);box-shadow:0 6px 0 #9AA5B3}
+.wheel-ov .btn.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #fff}
+
+/* ---------- Fotky: společná nahoře, profilovky na kluzišti ---------- */
+.hero-ph{height:calc(66vw + var(--safe-t));max-height:360px;background:#0D1116 url(spolu.jpg) 50% 42%/cover no-repeat;position:relative}
+.hero-ph::after{content:"";position:absolute;inset:auto 0 0;height:70px;background:linear-gradient(transparent,rgba(13,17,22,.55))}
+.hero-ph+.rink{margin-top:-44px}
+.rink .scr-p{aspect-ratio:1;background:#fff}
+.rink .scr-p img{object-position:50% 18%}
+.rl.o{display:none}
+.swp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 12px;text-align:center}
+.swp img{width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 18%;border-radius:18px;display:block}
+.swp b{display:block;margin-top:6px;font:800 19px var(--num);text-transform:uppercase}

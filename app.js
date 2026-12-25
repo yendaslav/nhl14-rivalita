@@ -128,6 +128,7 @@ const DEFAULT_SETTINGS = {
     { lead: 10, text: 'platí večeři' },
   ],
   money: { month: 200, blowout: 50, streak10: 300 },
+  off: [], chill: false, mySit: [],     // vypnuté položky edic, Zhulená edice, vlastní herní situace
   rewards: [
     'Poražený mu udělá kafe nebo donese pití',
     'Vybírá film nebo seriál na večer',
@@ -271,6 +272,8 @@ const ACH = [
   { id: 'sweep',    ic: '🧹', name: 'Vymeteno',               desc: 'Výhra v sérii nájezdů bez ztráty kola', test: c => c.sweep },
   { id: 'retro94',  ic: '🕹️', name: 'Retro král',             desc: '5 výher v módu NHL 94',                 test: c => c.s.byMode['94'].w >= 5 },
   { id: 'xmascup',  ic: '🎄', name: 'Vánoční šampion',        desc: 'Vyhrát Vánoční pohár 2026' },
+  { id: 'rcup',     ic: '🏆', name: 'Držitel poháru',         desc: 'Vyhrát Rivality Cup' },
+  { id: 'rcup3',    ic: '🥇', name: 'Dynastie',               desc: 'Vyhrát Rivality Cup třikrát' },
   { id: 'marathon', ic: '🏃', name: 'Maratonec',              desc: '10 zápasů na 20 minut',                 test: c => c.s.byMode['20'].w + c.s.byMode['20'].l >= 10 },
   { id: 'comeback', ic: '🔄', name: 'Comeback',               desc: 'Výhra po 3+ prohrách v řadě',           test: c => c.win && c.prevCur <= -3 },
   { id: 'stovka',   ic: '💯', name: 'Stovka',                 desc: '100 odehraných zápasů',                 test: c => c.s.games >= 100 },
@@ -292,6 +295,7 @@ const ACH = [
   { id: 'zolik',    ic: '🃏', name: 'Eso v rukávu',           desc: 'Zrušit trest žolíkem' },
   { id: 'veteran',  ic: '⭐', name: 'Veterán',                desc: 'Dosáhnout levelu 10' },
   { id: 'prestiz',  ic: '🌟', name: 'Prestiž',                desc: 'Projít levelem 20 a resetovat XP' },
+  ...ACH_MORE,
 ];
 
 /* =========================================================
@@ -323,6 +327,8 @@ function defaultData() {
     cupsClosed: [],    // id pohárů, které už mají vyhlášeného vítěze
     photos: {},        // fotky hráčů: { p0: { img: 'data:image/jpeg…', at }, p1: … } (img '' = smazaná)
     drawnMode: null,   // vylosovaný mód na další zápas
+    tours: [],         // turnaje Rivality Cup (viz plus.js)
+    plan: null,        // balíček na další zápas: mód, týmy, situace, handicapy, sázka
   };
 }
 
@@ -338,7 +344,7 @@ function load() {
 }
 
 /** Seznamy, které se mezi telefony slučují podle id (nic se neztratí ani při zápisu na obou). */
-const SYNC_COLLECTIONS = ['matches', 'challenges', 'xpAdj', 'penalties', 'rewards', 'ledger', 'shame', 'vetoes', 'catalog'];
+const SYNC_COLLECTIONS = ['matches', 'challenges', 'xpAdj', 'penalties', 'rewards', 'ledger', 'shame', 'vetoes', 'catalog', 'tours'];
 
 /**
  * Každý telefon si výchozí výzvy založil s vlastním id, takže se po spojení sečetly (2–3× totéž).
@@ -382,6 +388,9 @@ function normalize(d) {
   if (!Array.isArray(out.deletedIds)) out.deletedIds = [];
   if (!Array.isArray(out.cupsClosed)) out.cupsClosed = [];
   if (!out.photos || typeof out.photos !== 'object') out.photos = {};
+  for (const k of ['off', 'mySit']) if (!Array.isArray(out.settings[k])) out.settings[k] = [];
+  if (!out.plan || typeof out.plan !== 'object') out.plan = null;
+  out.tours.forEach(t => { t.rounds = (t.rounds || []).map(r => (r || []).map(m => m || {})); });
   // vánoční výzvy doplnit i do starších dat (smazané se nevracejí)
   for (const c of XMAS_CATALOG) if (!out.catalog.some(x => x.id === c.id) && !out.deletedIds.includes(c.id)) out.catalog.push(clone(c));
   dedupeCatalog(out);
@@ -439,8 +448,8 @@ const fmtNum = n => Math.round(n).toLocaleString('cs-CZ');
 const kc = n => `${fmtNum(n)} Kč`;
 const dayKey = iso => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const cupActive = (day = dayKey(nowISO())) => day >= CUP.from && day <= CUP.to;
-const rewardList = () => [...(data.settings.rewards || []), ...(cupActive() ? XMAS_REWARDS : [])];
-const punishList = () => [...(data.settings.punishments || []), ...(cupActive() ? XMAS_PUNISHMENTS : [])];
+const rewardList = () => [...(data.settings.rewards || []), ...packItems('rew')];
+const punishList = () => [...(data.settings.punishments || []), ...packItems('pun')];
 const monthKey = iso => iso.slice(0, 7);
 const monthName = key => new Date(key + '-15T12:00:00').toLocaleDateString('cs-CZ', { month: 'long', year: 'numeric' });
 const emptySkills = () => Object.fromEntries(COUNTERS.map(s => [s.k, 0]));
@@ -542,7 +551,7 @@ function moodTag(comp, p) {
 
 /* ---------- HLAVNÍ STRÁNKA: hlavička se skóre a statistikami (vlevo hráč 1, vpravo hráč 2) ---------- */
 /** Fotka hráče (vybraná v Nastavení), nebo prázdný text. */
-function photoOf(p) { const s = data.photos['p' + p]?.img; return typeof s === 'string' && s.startsWith('data:image/') ? s : ''; }
+function photoOf(p) { const s = data.photos['p' + p]?.img; return typeof s === 'string' && s.startsWith('data:image/') ? s : defaultPhoto(p); }
 /** Obrazovka na kostce: fotka, bez ní velké písmeno. Ťuknutím se fotka vybírá. */
 function screenOf(p) {
   const src = photoOf(p);
@@ -577,6 +586,7 @@ function homeCube(comp) {
     <div class="scr">${screenOf(0)}${screenOf(1)}<canvas id="snowTop"></canvas></div>
     <div class="led">${side(0)}<p>${n} ${plural(n, 'zápas', 'zápasy', 'zápasů')}</p>${side(1)}</div>
     <div class="rib">${leadTxt}</div>
+    ${cubeLevels(comp)}
   </section>`;
 }
 
@@ -675,7 +685,7 @@ function compute() {
       }
       s.best = Math.max(s.best, s.cur);
       // Kola série nejsou góly → odznaky za góly se z ní nepočítají (1:1 je nespustí)
-      const ctx = ser ? { s, win, gf: 1, ga: 1, diff: 0, prevCur, sk, sweep: win && ga === 0 } : { s, win, gf, ga, diff, prevCur, sk };
+      const ctx = ser ? { s, win, gf: 1, ga: 1, diff: 0, prevCur, sk, sweep: win && ga === 0, m, p } : { s, win, gf, ga, diff, prevCur, sk, m, p };
       for (const a of ACH) if (a.test && !s.ach[a.id] && a.test(ctx)) s.ach[a.id] = m.date;
     }
   }
@@ -711,8 +721,16 @@ function compute() {
     s.vetoes = s.vetoEarned - (data.vetoUsed[p] || 0);
   }
 
+  for (const t of [...data.tours].filter(t => t.done && (t.winner === 0 || t.winner === 1)).sort((a, b) => (a.doneAt || '').localeCompare(b.doneAt || ''))) {
+    const s = st[t.winner];
+    s.cups = (s.cups || 0) + 1;
+    s.ach.rcup = s.ach.rcup || t.doneAt;
+    if (s.cups === 3) s.ach.rcup3 = t.doneAt;
+  }
   const cupRew = data.rewards.find(x => x.id === `cup-${CUP.id}`);
   if (cupRew) st[cupRew.p].ach.xmascup = cupRew.date;
+
+  achExtra(st, sorted);
 
   const lead = st[0].w - st[1].w;
   const leader = lead > 0 ? 0 : lead < 0 ? 1 : null;
@@ -1077,6 +1095,14 @@ const ICONS = {
   target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
   wheel: '<circle cx="12" cy="13" r="8"/><path d="M12 5v16M4 13h16M12 1.5v2"/>',
   whistle: '<circle cx="9" cy="14" r="5.5"/><path d="M9 8.5h12v4h-6.7M9 14h.01"/>',
+  cup: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4.5M17 6h3c0 3-1 4-3 4.5M12 14v4M8 20h8M9 18h6"/>',
+  mix: '<path d="M4 7h4l8 10h4M4 17h4l2.5-3M13.5 10 16 7h4M18 5l2 2-2 2M18 15l2 2-2 2"/>',
+  jersey: '<path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3c-1 1.5-2 2-4 2s-3-.5-4-2z"/>',
+  dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/>',
+  rule: '<path d="M5 4v16M5 5h11l-2 3.5 2 3.5H5"/>',
+  back: '<path d="m14 6-6 6 6 6"/>',
+  lock: '<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>',
+  unlock: '<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 5.5-1.5"/>',
 };
 const icon = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
 const TABS = [
@@ -1099,7 +1125,7 @@ function renderNav() {
 
 function render() {
   const comp = compute();
-  const views = { home: viewHome, chal: viewChal, hist: viewHist, stats: viewStats, rew: viewRew, set: viewSet };
+  const views = { home: viewHome, chal: viewChal, hist: viewHist, stats: viewStats, rew: viewRew, set: viewSet, cup: viewCup, mix: viewMix, season: viewSeason };
   document.getElementById('view').innerHTML = views[ui.tab](comp);
   document.body.dataset.tab = ui.tab;      // stadion je naplno jen na Domů
   renderNav();
@@ -1210,16 +1236,26 @@ function viewHome(comp) {
   const draft = loadDraft();
 
   return `
-  ${homeCube(comp)}
+  ${homeRink(comp)}
   <div class="wrap">
-    ${draft ? `<button class="btn" data-a="new">Pokračovat v sérii ${draft.s[0]} : ${draft.s[1]}</button>` : `<button class="btn" data-a="new">Zapsat zápas${data.drawnMode ? ` (${MODES[data.drawnMode].label})` : ''}</button>`}
-    <button class="btn blue" data-a="new-series">${icon('target')}Série nájezdů</button>
-    <div class="quick">
-      <button data-a="draw-mode">${icon('wheel')}Losuj mód</button>
+    ${draft ? `<button class="btn" data-a="new">Pokračovat v sérii ${draft.s[0]} : ${draft.s[1]}</button>` : `<button class="btn" data-a="new">Zapsat zápas${planOf()?.mode || data.drawnMode ? ` (${MODES[planOf()?.mode || data.drawnMode].label})` : ''}</button>`}
+    <div class="duo">
+      <button class="btn blue" data-a="mix-open">${icon('mix')}Balíček zápasu</button>
+      <button class="btn blue" data-a="cup-open">${icon('cup')}Rivality Cup</button>
+    </div>
+    <div class="quick six">
+      <button data-a="draw-mode">${icon('wheel')}Mód</button>
+      <button data-a="draw-teams">${icon('jersey')}Týmy</button>
+      <button data-a="draw-sit">${icon('rule')}Situace</button>
       <button data-a="draw-ch">${icon('bolt')}Výzva</button>
       <button data-a="draw-pen">${icon('whistle')}Trest</button>
       <button data-a="draw-rew">${icon('gift')}Odměna</button>
     </div>
+    <button class="btn ghost" data-a="new-series">${icon('target')}Série nájezdů</button>
+    ${planCard()}
+    ${tourHomeCard()}
+    ${factCard(comp)}
+    ${lastSeasonCard(comp)}
     ${cupCard(comp.cup)}
     ${lastMatches(comp)}
 
@@ -1313,7 +1349,7 @@ function viewHist(comp) {
       const sk = [0, 1].map(p => SKILLS.filter(s => !s.extra).reduce((n, s) => n + ((m.skills?.[p]?.[s.k]) || 0), 0));
       const t = m.teams || ['', ''];
       return `<div class="card match">
-        <div class="row small mut"><span>${fmtDate(m.date)}</span><span><span class="chip m">${modeLabel(m)}</span>${m.ot ? ' <span class="chip">PP/SN</span>' : ''}</span></div>
+        <div class="row small mut"><span>${fmtDate(m.date)}</span><span>${m.tour ? '<span class="chip">Rivality Cup</span> ' : ''}<span class="chip m">${modeLabel(m)}</span>${m.ot ? ' <span class="chip">PP/SN</span>' : ''}</span></div>
         <div class="sc">
           <span class="pn ${w === 0 ? 'win' : ''}">${nm(0)}</span>
           <span class="num">${m.s[0]} : ${m.s[1]}</span>
@@ -1332,7 +1368,7 @@ function viewHist(comp) {
    ========================================================= */
 function viewStats(comp) {
   const subs = [['over', 'Přehled'], ['season', 'Sezóny'], ['ach', 'Odznaky']];
-  const body = ui.statSub === 'season' ? statSeasons(comp) : ui.statSub === 'ach' ? statAch(comp) : statOverview(comp);
+  const body = ui.statSub === 'season' ? statSeasons(comp) : ui.statSub === 'ach' ? achView(comp) : statOverview(comp);
   return `
   <div class="title">Statis<em>tiky</em></div>
   <div class="wrap"><div class="seg">${subs.map(([k, l]) => `<button class="${ui.statSub === k ? 'on' : ''}" data-a="stat-sub" data-v="${k}">${l}</button>`).join('')}</div>${body}</div>`;
@@ -1415,14 +1451,15 @@ function statSeasons(comp) {
         <div class="small mut" style="text-align:center">${cur.n} ${plural(cur.n, 'zápas', 'zápasy', 'zápasů')}<br>góly ${cur.g[0]}:${cur.g[1]}</div>
         <div style="text-align:right"><div class="small mut">${nm(1)}</div><div style="font-size:44px;font-weight:900;line-height:1;color:${cur.w[1] > cur.w[0] ? 'var(--mint)' : 'inherit'}">${cur.w[1]}</div></div>
       </div>
+      <button class="pill" style="margin-top:10px;width:100%" data-a="season-open" data-v="${curKey}">Projít tuhle sezónu</button>
       <div class="small mut" style="margin-top:10px">Na konci měsíce se vyhlásí šampion (odměna ${kc(data.settings.money.month)}).</div>
     </div>
     <div class="card row"><span>🏆 Tituly</span><span>${nm(0)} <b style="color:var(--gold)">${titles[0]}</b> · <b style="color:var(--gold)">${titles[1]}</b> ${nm(1)}</span></div>
     <div class="card"><div class="h">Archiv sezón</div>
       ${past.length ? past.map(k => {
         const s = comp.seasons[k];
-        return `<div class="season"><div><b style="text-transform:capitalize">${monthName(k)}</b><div class="small mut">${s.n} zápasů · ${s.w[0]} : ${s.w[1]}</div></div>
-          <div>${s.champ === null ? '<span class="chip">remíza</span>' : `<span class="pill gold" style="min-height:36px">👑 ${nm(s.champ)}</span>`}</div></div>`;
+        return `<button class="season" data-a="season-open" data-v="${k}"><div><b style="text-transform:capitalize">${monthName(k)}</b><div class="small mut">${s.n} zápasů · ${s.w[0]} : ${s.w[1]}</div></div>
+          <div>${s.champ === null ? '<span class="chip">remíza</span>' : `<span class="pill gold" style="min-height:36px">👑 ${nm(s.champ)}</span>`}</div></button>`;
       }).join('') : '<div class="empty">Archiv se naplní po prvním měsíci.</div>'}
     </div>`;
 }
@@ -1567,9 +1604,12 @@ function viewSet() {
 
     <div class="card"><div class="h">Tresty v kole štěstí (1 řádek = 1 trest)</div>
       <textarea class="field" id="punList" rows="10" style="min-height:240px">${esc(S.punishments.join('\n'))}</textarea>
-      ${cupActive() ? `<div class="small mut" style="margin-top:6px">Do ${fmtDate(CUP.to + 'T12:00:00')} se v kole točí i pár vánočních trestů a odměn navíc.</div>` : ''}
+      <div class="small mut" style="margin-top:6px">K tomu se točí i zapnuté edice níž.</div>
       <div class="small mut" style="margin-top:6px">Trest se slovem „video“ se po splnění nabídne k uložení do Síně hanby.</div>
     </div>
+
+    ${photoSwapCard()}
+    ${setPacksCard()}
 
     <div class="card ${Sync.room ? 'hot' : ''}"><div class="h">🔄 Synchronizace s druhým telefonem</div>
       ${Sync.room ? `
@@ -1641,10 +1681,10 @@ function switchMode(change) {
 /** match = úprava zápasu; opts.fresh = nenavazovat na rozehranou sérii; opts.series = rovnou nová série */
 function openForm(match, opts = {}) {
   const draft = !match && !opts.fresh && loadDraft();
-  const last = [...data.matches].sort((a, b) => a.date.localeCompare(b.date)).at(-1);
+  const last = [...data.matches].sort((a, b) => a.date.localeCompare(b.date)).at(-1), plan = planOf();
   form = match ? clone(match) : draft ? draft : {
-    id: null, mode: data.drawnMode || last?.mode || '10', s: [0, 0], ot: false,
-    teams: last?.teams ? [...last.teams] : ['', ''],
+    id: null, mode: plan?.mode || data.drawnMode || last?.mode || '10', s: [0, 0], ot: false,
+    teams: plan && (plan.t0 || plan.t1) ? [plan.t0, plan.t1] : last?.teams ? [...last.teams] : ['', ''],
     skills: [emptySkills(), emptySkills()], date: nowISO(),
   };
   form.skills = form.skills || [emptySkills(), emptySkills()];
@@ -1691,7 +1731,7 @@ function renderForm() {
 
   document.getElementById('sheet').innerHTML = `
   <div class="in">
-    <div class="top"><h2>${f.id ? 'Upravit zápas' : 'Nový zápas'}</h2><button class="closex" data-a="close" aria-label="Zavřít">✕</button></div>
+    <div class="top"><h2>${f.id ? 'Upravit zápas' : f.tour ? 'Zápas o pohár' : 'Nový zápas'}</h2><button class="closex" data-a="close" aria-label="Zavřít">✕</button></div>
 
     <div class="seg tight">${MODE_ORDER.map(k => `<button class="${f.mode === k ? 'on' : ''}" data-a="mode" data-v="${k}">${MODES[k].label}</button>`).join('')}</div>
 
@@ -1770,9 +1810,16 @@ function saveForm() {
   try { if (isNew) localStorage.removeItem(DRAFT_KEY); } catch (e) { /* nic */ }
   closeForm();
   ui.tab = 'home';
-  mutate(before => {
+  const done = mutate(before => {
     if (isNew) {
       data.matches.push(m);
+      const w = m.s[0] > m.s[1] ? 0 : 1, plan = planOf();
+      if (m.tour) tourApply(m);
+      else if (plan) {                        // sázka z balíčku zápasu
+        if (plan.stake) addPenalty(1 - w, plan.stake, 'sázka zápasu');
+        if (plan.prize) addReward(w, 'sázka zápasu', plan.prize);
+        data.plan = null;
+      }
       for (const [id, r] of Object.entries(chRes)) if (r) resolveChallenge(id, r);
       data.vetoes.forEach(v => { v.active = false; });
       data.drawnMode = null;
@@ -1781,6 +1828,9 @@ function saveForm() {
       data.matches = data.matches.map(x => x.id === m.id ? m : x);
     }
   });
+  const x = done.mxp[m.id];
+  if (isNew && x) toast('⭐', 'XP za zápas', `${rawNm(0)} ${fmtXp(x[0])} · ${rawNm(1)} ${fmtXp(x[1])}`);
+  if (m.tour) ui.tab = 'cup', render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
   closeSeasons();
 }
@@ -1973,11 +2023,11 @@ function openTeamPicker({ kind, p }) {
 
 function renderTeamPicker() {
   const { kind, p, group } = teamPick;
-  const current = kind === 'form' && form ? form.teams[p] : '';
+  const current = kind === 'form' && form ? form.teams[p] : plusPickCurrent(kind, p);
   const groups = TEAM_GROUPS.filter(g => group === 'all' || g.id === group || (group === 'nhl' && g.id !== 'int'));
   const title = kind === 'veto'
     ? `🚫 Veto · ${nm(p)}<div class="small mut" style="font-weight:500;margin-top:4px">Za jaký tým ${nm(1 - p)} příště hrát nesmí?</div>`
-    : `Tým · ${nm(p)}`;
+    : plusPickTitle(kind, p) || `Tým · ${nm(p)}`;
   showModal(`<h3>${title}</h3>
     <input class="field" id="teamSearch" placeholder="Hledat tým…" autocomplete="off">
     <div class="seg">${[['nhl', 'NHL'], ['int', 'Reprezentace'], ['all', 'Vše']].map(([v, l]) => `<button class="${group === v ? 'on' : ''}" data-a="team-grp" data-v="${v}">${l}</button>`).join('')}</div>
@@ -2000,6 +2050,7 @@ function choosePickedTeam(name) {
     renderForm();
     return;
   }
+  if (plusPicked(kind, p, name)) return;
   if (kind === 'veto' && name) {
     data.vetoes.push({ id: uid(), by: p, team: name, date: nowISO(), active: true });
     data.vetoUsed[p] = (data.vetoUsed[p] || 0) + 1;
